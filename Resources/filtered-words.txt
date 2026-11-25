@@ -1,0 +1,192 @@
+# SpeechToText word filter
+#
+# Words and phrases listed here are masked with *** and never shown in the transcript.
+# - One entry per line; matching ignores case and only matches whole words.
+# - End an entry with * to also match longer words that start with it
+#   (fuck* matches fuck, fucking, fucker, ...). Avoid * on short stems that start
+#   ordinary words (ass* would also hide "assume").
+# - Lines starting with # are comments.
+#
+# Edit this file, then click Reload in the app's Word Filter settings.
+
+# --- Profanity ---
+fuck*
+motherfuck*
+mothafuck*
+fuk
+fuckin
+effing
+shit
+shits
+shitty
+shitting
+shitted
+shitter
+shitload
+shitshow
+shitstorm
+bullshit*
+horseshit
+dipshit*
+apeshit
+batshit
+shithead*
+damn
+dammit
+damnit
+goddamn*
+goddam
+bitch*
+son of a bitch
+bastard*
+ass
+asses
+asshole*
+arse
+arsehole*
+jackass*
+dumbass*
+smartass*
+badass*
+fatass*
+kissass
+asshat*
+asswipe*
+crap
+crappy
+piss
+pissed
+pisses
+pissing
+pisser
+prick*
+dick
+dicks
+dickhead*
+dickwad*
+douche*
+douchebag*
+cock
+cocks
+cocksucker*
+cunt*
+twat*
+wanker*
+wank
+wanking
+bollocks
+bugger*
+bloody hell
+tits
+titties
+titty
+boobs
+pussy
+pussies
+slut*
+whore*
+hoe
+hoes
+skank*
+jizz*
+cum
+cumming
+cumshot*
+blowjob*
+handjob*
+rimjob*
+dildo*
+porn
+porno*
+horny
+milf
+jerk off
+jack off
+circlejerk*
+clusterfuck*
+fubar
+wtf
+stfu
+gtfo
+# --- Slurs and hate speech ---
+nigger*
+nigga*
+niggaz
+negro
+negroes
+coon
+coons
+jigaboo*
+porch monkey
+spic
+spics
+spick
+wetback*
+beaner*
+chink*
+gook*
+jap
+japs
+zipperhead*
+kike*
+heeb
+hymie
+raghead*
+towelhead*
+sand nigger*
+camel jockey
+paki
+pakis
+gypsy
+gyp
+gypped
+redskin*
+injun*
+squaw
+honky
+honkies
+whitey
+wop
+wops
+dago*
+guido
+kraut*
+mick
+paddy
+faggot*
+fag
+fags
+faggy
+dyke*
+homo
+homos
+queer
+tranny
+trannies
+shemale*
+ladyboy*
+retard
+retards
+retarded
+tard
+tards
+spaz
+spastic
+cripple
+mongoloid
+midget*
+# --- Sexual violence and extreme content ---
+rape
+raped
+rapes
+raping
+rapist*
+molest*
+pedo
+pedos
+pedophile*
+paedo*
+incest
+bestiality
+# --- Added Manually ---
+penis
