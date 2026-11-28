@@ -3,12 +3,19 @@ import SwiftUI
 
 @main
 struct SpeechToTextApp: App {
-    @State private var transcriber = Transcriber()
+    @State private var transcriber: Transcriber
+    @State private var remote: RemoteServer
     @AppStorage("showSettings") private var showSettings = true
+
+    init() {
+        let transcriber = Transcriber()
+        _transcriber = State(initialValue: transcriber)
+        _remote = State(initialValue: RemoteServer(transcriber: transcriber))
+    }
 
     var body: some Scene {
         Window("Speech to Text", id: "main") {
-            ContentView(transcriber: transcriber)
+            ContentView(transcriber: transcriber, remote: remote)
         }
         .defaultSize(width: 900, height: 560)
         // Shortcuts live in the menu bar so they keep working while the toolbar is hidden.

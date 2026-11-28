@@ -24,6 +24,8 @@
     <string>NSApplication</string>
     <key>NSMicrophoneUsageDescription</key>
     <string>Speech to Text listens to your microphone to transcribe what you say.</string>
+    <key>NSLocalNetworkUsageDescription</key>
+    <string>Speech to Text lets your iPhone on the same network start, stop and clear the transcript.</string>
     <key>NSSpeechRecognitionUsageDescription</key>
     <string>Speech to Text converts your speech into text on-device.</string>
 </dict>

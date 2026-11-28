@@ -3,6 +3,7 @@ import SwiftUI
 
 struct ContentView: View {
     let transcriber: Transcriber
+    let remote: RemoteServer
     @State private var deviceMonitor = AudioDeviceMonitor()
     @AppStorage("textStyle") private var style = TextStyle()
     /// When off, the transcript fills the whole window: no settings panel, toolbar or status bar.
@@ -28,7 +29,9 @@ struct ContentView: View {
                 level: transcriber.level,
                 isListening: transcriber.state == .listening,
                 filterCount: transcriber.wordFilter.entryCount,
-                reloadFilter: transcriber.reloadWordFilter
+                reloadFilter: transcriber.reloadWordFilter,
+                remote: remote,
+                collapse: { showSettings = false }
             )
             .inspectorColumnWidth(min: 240, ideal: 260, max: 320)
         }
@@ -173,6 +176,8 @@ private struct SettingsPanel: View {
     let isListening: Bool
     let filterCount: Int
     let reloadFilter: () -> Void
+    @Bindable var remote: RemoteServer
+    let collapse: () -> Void
 
     private static let fontFamilies = [TextStyle.systemFamily] + NSFontManager.shared.availableFontFamilies
 
@@ -250,8 +255,108 @@ private struct SettingsPanel: View {
                 Text("Words in this list are shown as ***. After editing, click Reload.")
                     .foregroundStyle(.secondary)
             }
+
+            RemoteSection(remote: remote)
         }
         .formStyle(.grouped)
+        .safeAreaInset(edge: .top, spacing: 0) { header }
+    }
+
+    private var header: some View {
+        HStack {
+            Text("Settings").font(.headline)
+            Spacer()
+            Button(action: collapse) {
+                Image(systemName: "sidebar.trailing")
+            }
+            .buttonStyle(.borderless)
+            .help("Collapse settings so the text fills the window (⌘\\)")
+            .accessibilityLabel("Collapse Settings")
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 8)
+    }
+}
+
+/// Settings for the phone remote. The PIN and QR code stay hidden until asked for,
+/// because this panel may be on the big screen in front of the audience.
+private struct RemoteSection: View {
+    @Bindable var remote: RemoteServer
+    @State private var isPINVisible = false
+    @State private var isShowingQR = false
+
+    var body: some View {
+        Section {
+            Toggle("Enable Remote", isOn: $remote.isEnabled)
+
+            if remote.isEnabled {
+                LabeledContent("Status") {
+                    switch remote.status {
+                    case .off: Text("Off")
+                    case .starting: Text("Starting…")
+                    case .running: Label("Ready", systemImage: "checkmark.circle.fill").foregroundStyle(.green)
+                    case .failed(let message): Text(message).foregroundStyle(.red)
+                    }
+                }
+
+                LabeledContent("Address") {
+                    VStack(alignment: .trailing) {
+                        ForEach(addresses, id: \.self) { Text($0) }
+                    }
+                    .textSelection(.enabled)
+                }
+
+                LabeledContent("PIN") {
+                    HStack {
+                        Text(isPINVisible ? remote.pin : "••••")
+                            .monospacedDigit()
+                            .textSelection(.enabled)
+                        Button {
+                            isPINVisible.toggle()
+                        } label: {
+                            Image(systemName: isPINVisible ? "eye.slash" : "eye")
+                        }
+                        .buttonStyle(.borderless)
+                        .help(isPINVisible ? "Hide PIN" : "Show PIN")
+                    }
+                }
+
+                HStack {
+                    Button("Show QR Code…") { isShowingQR = true }
+                        .popover(isPresented: $isShowingQR) { qrPopover }
+                    Button("New PIN") { remote.regeneratePIN() }
+                        .help("Make a new PIN. Phones using the old one will be asked for it.")
+                }
+            }
+        } header: {
+            Text("Remote Control")
+        } footer: {
+            Text("Control Start, Stop and Clear from your iPhone. Open the address in Safari while on the same Wi-Fi (or join the Mac to your iPhone's hotspot), then Share › Add to Home Screen.")
+                .foregroundStyle(.secondary)
+        }
+    }
+
+    private var addresses: [String] {
+        let port = RemoteServer.port
+        var result = remote.addresses.map { "http://\($0):\(port)" }
+        if let name = remote.localHostName { result.append("http://\(name):\(port)") }
+        return result
+    }
+
+    private var qrPopover: some View {
+        VStack(spacing: 12) {
+            if let image = remote.qrCode() {
+                Image(nsImage: image)
+                    .interpolation(.none)
+                    .resizable()
+                    .frame(width: 220, height: 220)
+            }
+            Text("Scan with the iPhone camera.\nThe PIN is filled in for you.")
+                .multilineTextAlignment(.center)
+                .font(.callout)
+                .foregroundStyle(.secondary)
+        }
+        .padding()
     }
 }
 

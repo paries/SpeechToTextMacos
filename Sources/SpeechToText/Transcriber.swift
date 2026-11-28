@@ -47,6 +47,11 @@ final class Transcriber {
     private var inputContinuation: AsyncStream<AnalyzerInput>.Continuation?
     private var analyzerFormat: AVAudioFormat?
     private let audio = AudioCapture()
+    /// Fires after a stretch of silence to add a blank line, so separate bursts of speech read as paragraphs.
+    private var pauseBreakTask: Task<Void, Never>?
+    /// True right after a pause break, so the next phrase doesn't start with a stray leading space.
+    private var atParagraphStart = false
+    private static let pauseBreakDelay: Duration = .seconds(120)
 
     func toggle() {
         if isRunning {
@@ -70,6 +75,8 @@ final class Transcriber {
     func clear() {
         finalizedText = ""
         volatileText = ""
+        atParagraphStart = false
+        pauseBreakTask?.cancel()
     }
 
     func start() async {
@@ -118,13 +125,18 @@ final class Transcriber {
                 do {
                     for try await result in transcriber.results {
                         guard let self else { return }
-                        let text = self.wordFilter.apply(to: String(result.text.characters))
+                        var text = self.wordFilter.apply(to: String(result.text.characters))
+                        if self.atParagraphStart {
+                            text = String(text.drop(while: \.isWhitespace))
+                        }
                         if result.isFinal {
                             self.finalizedText += text
                             self.volatileText = ""
+                            if !text.isEmpty { self.atParagraphStart = false }
                         } else {
                             self.volatileText = text
                         }
+                        self.schedulePauseBreak()
                     }
                 } catch {
                     self?.state = .failed("Transcription error: \(error.localizedDescription)")
@@ -143,6 +155,7 @@ final class Transcriber {
     func stop() async {
         guard isRunning else { return }
         state = .stopping
+        pauseBreakTask?.cancel()
         audio.stop()
         level = 0
         inputContinuation?.finish()
@@ -161,6 +174,24 @@ final class Transcriber {
             volatileText = ""
         }
         state = .idle
+    }
+
+    /// Restarts the silence countdown; called whenever new text arrives.
+    private func schedulePauseBreak() {
+        pauseBreakTask?.cancel()
+        pauseBreakTask = Task { [weak self] in
+            try? await Task.sleep(for: Self.pauseBreakDelay)
+            guard !Task.isCancelled else { return }
+            self?.insertPauseBreak()
+        }
+    }
+
+    private func insertPauseBreak() {
+        guard state == .listening, volatileText.isEmpty,
+              !finalizedText.isEmpty, !finalizedText.hasSuffix("\n\n") else { return }
+        while finalizedText.last?.isWhitespace == true { finalizedText.removeLast() }
+        finalizedText += "\n\n"
+        atParagraphStart = true
     }
 
     private func startCapture() throws {
@@ -183,6 +214,7 @@ final class Transcriber {
     }
 
     private func teardown() async {
+        pauseBreakTask?.cancel()
         audio.stop()
         level = 0
         analyzerFormat = nil
