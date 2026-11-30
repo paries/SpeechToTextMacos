@@ -187,8 +187,14 @@ final class Transcriber {
     }
 
     private func insertPauseBreak() {
-        guard state == .listening, volatileText.isEmpty,
-              !finalizedText.isEmpty, !finalizedText.hasSuffix("\n\n") else { return }
+        guard state == .listening, volatileText.isEmpty else { return }
+        startNewParagraph()
+    }
+
+    /// Ends the current text with a blank line so whatever comes next starts a new paragraph.
+    /// Does nothing on an empty transcript or one that already ends with a blank line.
+    func startNewParagraph() {
+        guard !finalizedText.isEmpty, !finalizedText.hasSuffix("\n\n") else { return }
         while finalizedText.last?.isWhitespace == true { finalizedText.removeLast() }
         finalizedText += "\n\n"
         atParagraphStart = true

@@ -197,17 +197,27 @@ final class RemoteServer {
         case "/api/status":
             break
         case "/api/start":
-            if !transcriber.isRunning { Task { await transcriber.start() } }
+            if !transcriber.isRunning { startListening() }
         case "/api/stop":
             if transcriber.isRunning { Task { await transcriber.stop() } }
         case "/api/toggle":
-            transcriber.toggle()
+            if transcriber.isRunning {
+                Task { await transcriber.stop() }
+            } else {
+                startListening()
+            }
         case "/api/clear":
             transcriber.clear()
         default:
             return send(404, "Not Found", on: connection)
         }
         sendStatus(on: connection)
+    }
+
+    /// Starts from the phone on a fresh paragraph, so each remote session reads as its own block.
+    private func startListening() {
+        transcriber.startNewParagraph()
+        Task { await transcriber.start() }
     }
 
     private func recordFailedAttempt(from client: String) {

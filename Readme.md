@@ -17,3 +17,8 @@ From the project folder:
   - To quit the app from the terminal, use pkill -x SpeechToText.
 
   Don't use swift run. It runs the program without the app wrapper, so macOS won't show the microphone permission prompt and listening won't work.
+
+  --- RUN COMMANDS	
+  caffeinate -dimsu -t 8500 & open build/SpeechToText.app
+  caffeinate -dimsu open -W build/SpeechToText.app
+
