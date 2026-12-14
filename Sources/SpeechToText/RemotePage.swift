@@ -41,7 +41,7 @@ enum RemotePage {
   button:disabled { opacity: .3; }
   #start { background: var(--green); }
   #stop { background: var(--red); }
-  #clear { background: var(--gray); grid-column: span 2; padding: 20px 12px; font-size: 19px; }
+  #newline, #clear { background: var(--gray); padding: 20px 12px; font-size: 19px; }
   #clear.armed { background: var(--yellow); color: #111; }
   .message { color: var(--yellow); font-size: 15px; min-height: 1.2em; }
   .transcript { flex: 1; min-height: 80px; background: var(--panel); border-radius: 12px; padding: 12px 14px;
@@ -68,6 +68,7 @@ enum RemotePage {
   <div class="controls">
     <button id="start" disabled>Start</button>
     <button id="stop" disabled>Stop</button>
+    <button id="newline" disabled>New Line</button>
     <button id="clear" disabled>Clear Screen</button>
   </div>
   <div id="message" class="message"></div>
@@ -129,7 +130,7 @@ enum RemotePage {
     $('status').className = 'pill error';
     $('statusText').textContent = 'Can’t reach the Mac';
     $('message').textContent = 'Check that the phone and Mac are on the same network and the app is open.';
-    ['start', 'stop', 'clear'].forEach((id) => $(id).disabled = true);
+    ['start', 'stop', 'newline', 'clear'].forEach((id) => $(id).disabled = true);
     $('level').style.width = '0';
   }
 
@@ -141,6 +142,7 @@ enum RemotePage {
     $('message').textContent = s.message || '';
     $('start').disabled = s.running;
     $('stop').disabled = !s.running || s.state === 'stopping';
+    $('newline').disabled = false;
     $('clear').disabled = false;
     $('level').style.width = Math.round(s.level * 100) + '%';
     $('text').textContent = s.text || '';
@@ -148,6 +150,7 @@ enum RemotePage {
 
   $('start').onclick = () => api('start', 'POST');
   $('stop').onclick = () => api('stop', 'POST');
+  $('newline').onclick = () => api('newline', 'POST');
 
   // Clearing can't be undone, so it takes two taps.
   let clearTimer = null;

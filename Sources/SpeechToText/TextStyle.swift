@@ -17,12 +17,15 @@ struct TextStyle: Codable, Equatable {
     /// Extra space around the transcript, for displays (e.g. TVs) that overscan and clip the edges.
     var margin: Double = 0
 
-    var font: Font {
+    /// The transcript font, for the AppKit text view that shows it.
+    var nsFont: NSFont {
+        let size = CGFloat(fontSize)
+        let manager = NSFontManager.shared
         var font = fontFamily == Self.systemFamily
-            ? Font.system(size: fontSize)
-            : Font.custom(fontFamily, size: fontSize)
-        if isBold { font = font.bold() }
-        if isItalic { font = font.italic() }
+            ? NSFont.systemFont(ofSize: size)
+            : manager.font(withFamily: fontFamily, traits: [], weight: 5, size: size) ?? NSFont.systemFont(ofSize: size)
+        if isBold { font = manager.convert(font, toHaveTrait: .boldFontMask) }
+        if isItalic { font = manager.convert(font, toHaveTrait: .italicFontMask) }
         return font
     }
 }

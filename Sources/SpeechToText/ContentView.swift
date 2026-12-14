@@ -144,27 +144,83 @@ private struct TranscriptView: View {
     let style: TextStyle
 
     var body: some View {
-        ScrollView {
-            Text(attributedTranscript)
-                .font(style.font)
-                .underline(style.isUnderlined)
-                .foregroundStyle(style.textColor.color)
-                .textSelection(.enabled)
-                .frame(maxWidth: .infinity, alignment: .topLeading)
-                .padding(20)
-        }
-        .defaultScrollAnchor(.bottom)
-        .padding(style.margin)
-        .background(style.backgroundColor.color)
+        TranscriptTextView(finalized: finalized, volatile: volatile, style: style)
+            .padding(style.margin)
+            .background(style.backgroundColor.color)
+    }
+}
+
+/// Shows the transcript in an NSTextView. A single SwiftUI `Text` is drawn as one layer, and once a
+/// long transcript grows past the maximum layer size it renders blank; NSTextView only lays out and
+/// draws what's visible, and new words are appended instead of re-laying out the whole transcript.
+private struct TranscriptTextView: NSViewRepresentable {
+    let finalized: String
+    let volatile: String
+    let style: TextStyle
+
+    final class Coordinator {
+        /// What the text view currently shows, so updates can append rather than rebuild.
+        var shownFinalized = ""
+        var shownStyle: TextStyle?
     }
 
-    private var attributedTranscript: AttributedString {
-        var text = AttributedString(finalized)
-        var pending = AttributedString(volatile)
-        // Show not-yet-final words in their own color so it's clear they may still change.
-        pending.foregroundColor = style.liveTextColor.color
-        text.append(pending)
-        return text
+    func makeCoordinator() -> Coordinator { Coordinator() }
+
+    func makeNSView(context: Context) -> NSScrollView {
+        let scrollView = NSTextView.scrollableTextView()
+        scrollView.drawsBackground = false
+        scrollView.hasVerticalScroller = true
+        scrollView.autohidesScrollers = true
+        let textView = scrollView.documentView as! NSTextView
+        textView.isEditable = false
+        textView.isSelectable = true
+        textView.drawsBackground = false
+        textView.textContainerInset = NSSize(width: 20, height: 20)
+        return scrollView
+    }
+
+    func updateNSView(_ scrollView: NSScrollView, context: Context) {
+        guard let textView = scrollView.documentView as? NSTextView,
+              let storage = textView.textStorage else { return }
+        let coordinator = context.coordinator
+        let wasAtBottom = isScrolledToBottom(scrollView)
+
+        let finalAttributes = attributes(color: style.textColor)
+        // Not-yet-final words get their own color so it's clear they may still change.
+        let liveAttributes = attributes(color: style.liveTextColor)
+        let newFinalized = finalized as NSString
+        let oldLength = (coordinator.shownFinalized as NSString).length
+
+        storage.beginEditing()
+        if coordinator.shownStyle == style, newFinalized.hasPrefix(coordinator.shownFinalized) {
+            // Common case: drop the old in-progress words, append only what's new.
+            storage.deleteCharacters(in: NSRange(location: oldLength, length: storage.length - oldLength))
+            storage.append(NSAttributedString(string: newFinalized.substring(from: oldLength), attributes: finalAttributes))
+        } else {
+            // Style changed, transcript cleared, or trailing whitespace trimmed: rebuild.
+            storage.setAttributedString(NSAttributedString(string: finalized, attributes: finalAttributes))
+        }
+        storage.append(NSAttributedString(string: volatile, attributes: liveAttributes))
+        storage.endEditing()
+
+        coordinator.shownFinalized = finalized
+        coordinator.shownStyle = style
+        // Follow new text, unless the user has scrolled up to read something.
+        if wasAtBottom { textView.scrollToEndOfDocument(nil) }
+    }
+
+    private func isScrolledToBottom(_ scrollView: NSScrollView) -> Bool {
+        guard let documentView = scrollView.documentView else { return true }
+        return scrollView.contentView.bounds.maxY >= documentView.frame.maxY - 4
+    }
+
+    private func attributes(color: CodableColor) -> [NSAttributedString.Key: Any] {
+        var attributes: [NSAttributedString.Key: Any] = [
+            .font: style.nsFont,
+            .foregroundColor: NSColor(color.color),
+        ]
+        if style.isUnderlined { attributes[.underlineStyle] = NSUnderlineStyle.single.rawValue }
+        return attributes
     }
 }
 

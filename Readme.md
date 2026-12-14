@@ -2,6 +2,7 @@ From the project folder:
   
   for macos turn off sleep
   caffeinate -dimsu -t 8500
+  ** Do not forget to put into DND
 
   cd ~/Projects/SpeechToTextMacos
   ./build_app.sh

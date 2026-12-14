@@ -51,6 +51,8 @@ final class Transcriber {
     private var pauseBreakTask: Task<Void, Never>?
     /// True right after a pause break, so the next phrase doesn't start with a stray leading space.
     private var atParagraphStart = false
+    /// Line breaks asked for while a phrase was still being recognized; added once that phrase is committed.
+    private var pendingLineBreaks = 0
     private static let pauseBreakDelay: Duration = .seconds(120)
 
     func toggle() {
@@ -76,6 +78,7 @@ final class Transcriber {
         finalizedText = ""
         volatileText = ""
         atParagraphStart = false
+        pendingLineBreaks = 0
         pauseBreakTask?.cancel()
     }
 
@@ -133,6 +136,7 @@ final class Transcriber {
                             self.finalizedText += text
                             self.volatileText = ""
                             if !text.isEmpty { self.atParagraphStart = false }
+                            self.flushPendingLineBreaks()
                         } else {
                             self.volatileText = text
                         }
@@ -173,6 +177,7 @@ final class Transcriber {
             finalizedText += volatileText
             volatileText = ""
         }
+        flushPendingLineBreaks()
         state = .idle
     }
 
@@ -197,6 +202,21 @@ final class Transcriber {
         guard !finalizedText.isEmpty, !finalizedText.hasSuffix("\n\n") else { return }
         while finalizedText.last?.isWhitespace == true { finalizedText.removeLast() }
         finalizedText += "\n\n"
+        atParagraphStart = true
+    }
+
+    /// Adds `count` line breaks for visual separation; each call adds more. If a phrase is still
+    /// being recognized, the breaks wait until that phrase is committed so they land after it.
+    func insertLineBreak(count: Int = 1) {
+        pendingLineBreaks += count
+        if volatileText.isEmpty { flushPendingLineBreaks() }
+    }
+
+    private func flushPendingLineBreaks() {
+        guard pendingLineBreaks > 0 else { return }
+        while finalizedText.last == " " { finalizedText.removeLast() }
+        finalizedText += String(repeating: "\n", count: pendingLineBreaks)
+        pendingLineBreaks = 0
         atParagraphStart = true
     }
 

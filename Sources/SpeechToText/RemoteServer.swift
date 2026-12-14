@@ -208,6 +208,8 @@ final class RemoteServer {
             }
         case "/api/clear":
             transcriber.clear()
+        case "/api/newline":
+            transcriber.insertLineBreak(count: 3)
         default:
             return send(404, "Not Found", on: connection)
         }
